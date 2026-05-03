@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HGS — Historique des événements</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+
+:root {
+  --bg0: #060811;
+  --bg1: #0c1020;
+  --bg2: #101528;
+  --bg3: #151b30;
+  --border: rgba(99,118,255,0.12);
+  --border2: rgba(99,118,255,0.22);
+  --accent: #6376ff;
+  --accent2: #00e5c3;
+  --text1: #e8ecff;
+  --text2: #8891b8;
+  --text3: #5a6380;
+  --danger: #ff4f6e;
+  --warn: #ffb347;
+  --safe: #00e5c3;
+  --purple: #a855f7;
+  --blue: #1eb4ff;
+}
+
+html,body{height:100%;background:var(--bg0);color:var(--text1);font-family:'Space Grotesk',sans-serif;overflow-x:hidden}
+
+body::after{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(99,118,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(99,118,255,0.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+
+.wrapper{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column}
+
+/* NAV */
+nav{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 2rem;height:64px;
+  background:rgba(6,8,17,0.95);
+  border-bottom:1px solid var(--border2);
+  backdrop-filter:blur(20px);
+  position:sticky;top:0;z-index:100;
+}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none}
+.logo-icon{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:16px;color:#fff}
+.logo-text{font-size:13px;font-weight:700;letter-spacing:2.5px;color:var(--text1);text-transform:uppercase}
+.logo-sub{font-size:9px;letter-spacing:3px;color:var(--accent2);text-transform:uppercase;display:block;margin-top:-2px}
+.nav-links{display:flex;align-items:center;gap:4px}
+.nav-link{display:flex;align-items:center;gap:6px;padding:6px 14px;border-radius:8px;font-size:13px;font-weight:500;color:var(--text2);text-decoration:none;transition:all .2s;letter-spacing:.3px}
+.nav-link:hover{color:var(--text1);background:rgba(99,118,255,0.08)}
+.nav-link.active{color:var(--accent);background:rgba(99,118,255,0.1)}
+.nav-link i{font-size:12px}
+.nav-logout{display:flex;align-items:center;gap:7px;padding:7px 16px;border-radius:8px;font-size:12px;font-weight:600;letter-spacing:.5px;color:#fff;background:var(--danger);text-decoration:none;transition:all .2s}
+.nav-logout:hover{background:#e03558;transform:translateY(-1px)}
+
+/* MAIN */
+main{padding:2rem 2.5rem 3rem;flex:1}
+
+/* HEADER */
+.page-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:1.75rem 2rem;
+  background:linear-gradient(135deg,rgba(99,118,255,0.08) 0%,rgba(0,229,195,0.04) 100%);
+  border:1px solid var(--border2);border-radius:16px;margin-bottom:2rem;
+  position:relative;overflow:hidden;
+}
+.page-header::before{content:'';position:absolute;top:-40px;right:-40px;width:200px;height:200px;background:radial-gradient(circle,rgba(99,118,255,0.08),transparent 70%);pointer-events:none}
+.page-header h1{font-size:22px;font-weight:700;color:var(--text1);margin-bottom:4px}
+.page-header h1 i{color:var(--accent);margin-right:8px}
+.page-header p{font-size:13px;color:var(--text3)}
+.header-right{display:flex;align-items:center;gap:10px}
+.count-pill{display:flex;align-items:center;gap:7px;padding:8px 16px;background:rgba(99,118,255,0.08);border:1px solid var(--border2);border-radius:10px;font-size:12px;font-weight:600;color:var(--accent);letter-spacing:.5px}
+.export-btn{display:flex;align-items:center;gap:7px;padding:8px 16px;background:rgba(0,229,195,0.08);border:1px solid rgba(0,229,195,0.25);border-radius:10px;font-size:12px;font-weight:600;color:var(--accent2);letter-spacing:.5px;cursor:pointer;transition:all .2s}
+.export-btn:hover{background:rgba(0,229,195,0.15);transform:translateY(-1px)}
+
+/* SECTION LABEL */
+.section-label{font-size:10px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;color:var(--text3);margin-bottom:1rem;display:flex;align-items:center;gap:8px}
+.section-label::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* STAT CARDS */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:2rem}
+@media(max-width:900px){.stats-grid{grid-template-columns:repeat(2,1fr)}}
+
+.stat-card{
+  background:var(--bg2);border:1px solid var(--border);border-radius:14px;
+  padding:1.4rem 1.5rem;position:relative;overflow:hidden;transition:all .25s;
+}
+.stat-card:hover{border-color:var(--border2);transform:translateY(-2px)}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:14px 14px 0 0}
+.stat-card.c-total::before{background:linear-gradient(90deg,transparent,var(--accent),transparent)}
+.stat-card.c-active::before{background:linear-gradient(90deg,transparent,var(--danger),transparent)}
+.stat-card.c-resolved::before{background:linear-gradient(90deg,transparent,var(--safe),transparent)}
+.stat-card.c-critical::before{background:linear-gradient(90deg,transparent,var(--warn),transparent)}
+.stat-label{font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--text3);margin-bottom:10px}
+.stat-num{font-family:'JetBrains Mono',monospace;font-size:36px;font-weight:500;line-height:1;margin-bottom:6px}
+.stat-num.c-total{color:var(--accent)}
+.stat-num.c-active{color:var(--danger)}
+.stat-num.c-resolved{color:var(--safe)}
+.stat-num.c-critical{color:var(--warn)}
+.stat-sub{font-size:11px;color:var(--text3)}
+
+/* BOTTOM GRID */
+.content-grid{display:grid;grid-template-columns:1fr 340px;gap:16px;align-items:start}
+@media(max-width:1100px){.content-grid{grid-template-columns:1fr}}
+
+/* PANEL */
+.panel{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:1.75rem;margin-bottom:16px}
+.panel-title{font-size:14px;font-weight:700;color:var(--text1);margin-bottom:1.25rem;display:flex;align-items:center;gap:8px}
+.panel-title i{color:var(--accent)}
+
+/* FILTERS */
+.filters-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:0}
+.filter-group{display:flex;flex-direction:column;gap:6px;flex:1;min-width:140px}
+.filter-label{font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3)}
+.filter-select{
+  background:var(--bg3);border:1px solid var(--border2);border-radius:9px;
+  padding:8px 12px;color:var(--text1);font-family:'Space Grotesk',sans-serif;
+  font-size:12px;cursor:pointer;transition:border-color .2s;appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%235a6380'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 10px center;padding-right:28px;
+}
+.filter-select:focus{outline:none;border-color:var(--accent)}
+.filter-select option{background:var(--bg1)}
+.btn-filter{
+  align-self:flex-end;display:inline-flex;align-items:center;gap:6px;
+  padding:8px 18px;border-radius:9px;font-family:'Space Grotesk',sans-serif;
+  font-size:12px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;
+  background:rgba(99,118,255,0.1);color:var(--accent);border:1px solid rgba(99,118,255,0.3);
+  cursor:pointer;transition:all .2s;white-space:nowrap;
+}
+.btn-filter:hover{background:rgba(99,118,255,0.18);transform:translateY(-1px)}
+
+/* TABLE */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+thead tr{border-bottom:1px solid var(--border2)}
+th{padding:10px 14px;font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);white-space:nowrap}
+th i{margin-right:5px;font-size:9px}
+tbody tr{border-bottom:1px solid var(--border);transition:background .15s}
+tbody tr:hover{background:rgba(99,118,255,0.04)}
+tbody tr:last-child{border-bottom:none}
+td{padding:12px 14px;font-size:13px;color:var(--text2);vertical-align:middle}
+td.mono{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text3)}
+td.val{color:var(--text1);font-size:13px;max-width:220px}
+
+/* BADGES */
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:3px 10px;border-radius:20px}
+.badge i{font-size:9px}
+.b-fire{background:rgba(255,79,110,0.1);color:var(--danger);border:1px solid rgba(255,79,110,0.2)}
+.b-gas{background:rgba(255,179,71,0.1);color:var(--warn);border:1px solid rgba(255,179,71,0.2)}
+.b-co{background:rgba(150,150,170,0.1);color:#aaa;border:1px solid rgba(150,150,170,0.2)}
+.b-flood{background:rgba(30,180,255,0.1);color:var(--blue);border:1px solid rgba(30,180,255,0.2)}
+.b-intrusion{background:rgba(168,85,247,0.1);color:var(--purple);border:1px solid rgba(168,85,247,0.2)}
+.b-temp{background:rgba(255,100,50,0.1);color:#ff6432;border:1px solid rgba(255,100,50,0.2)}
+.b-other{background:rgba(99,118,255,0.08);color:var(--accent);border:1px solid var(--border2)}
+
+.sev-critical{background:rgba(255,79,110,0.1);color:var(--danger);border:1px solid rgba(255,79,110,0.2);animation:blink 1.5s infinite}
+.sev-high{background:rgba(255,179,71,0.1);color:var(--warn);border:1px solid rgba(255,179,71,0.2)}
+.sev-medium{background:rgba(99,118,255,0.08);color:var(--accent);border:1px solid var(--border2)}
+.sev-low{background:rgba(0,229,195,0.08);color:var(--safe);border:1px solid rgba(0,229,195,0.2)}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.6}}
+
+.st-active{background:rgba(255,79,110,0.08);color:var(--danger);border:1px solid rgba(255,79,110,0.2);animation:blink 1.5s infinite}
+.st-resolved{background:rgba(0,229,195,0.08);color:var(--safe);border:1px solid rgba(0,229,195,0.2)}
+
+/* EMPTY */
+.empty{text-align:center;padding:3rem;color:var(--text3)}
+.empty i{font-size:2.5rem;margin-bottom:12px;display:block;opacity:.4}
+.empty p{font-size:13px}
+
+/* PAGINATION */
+.pagination{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:1.25rem;flex-wrap:wrap}
+.page-btn{padding:6px 12px;border-radius:8px;font-size:12px;font-weight:600;background:var(--bg3);border:1px solid var(--border);color:var(--text2);cursor:pointer;transition:all .2s}
+.page-btn:hover{border-color:var(--accent);color:var(--accent)}
+.page-btn.active{background:rgba(99,118,255,0.15);border-color:var(--accent);color:var(--accent)}
+
+/* CHART SIDE */
+.chart-wrap{position:relative;height:220px}
+
+/* ACTIVITY FEED */
+.feed{display:flex;flex-direction:column;gap:0}
+.feed-item{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);position:relative}
+.feed-item:last-child{border-bottom:none}
+.feed-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:4px}
+.feed-dot.d{background:var(--danger);box-shadow:0 0 6px var(--danger)}
+.feed-dot.w{background:var(--warn);box-shadow:0 0 6px var(--warn)}
+.feed-dot.s{background:var(--safe);box-shadow:0 0 6px var(--safe)}
+.feed-dot.n{background:var(--accent);box-shadow:0 0 6px var(--accent)}
+.feed-text{font-size:12px;color:var(--text2);line-height:1.5}
+.feed-text strong{color:var(--text1);font-weight:600}
+.feed-time{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text3);margin-top:2px}
+
+/* FOOTER */
+footer{padding:1.25rem 2.5rem;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.footer-left{font-size:11px;color:var(--text3)}
+.footer-right{font-size:11px;color:var(--text3);font-family:'JetBrains Mono',monospace}
+
+/* ANIMS */
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.stat-card{animation:fadeUp .4s ease both}
+.stat-card:nth-child(1){animation-delay:.05s}
+.stat-card:nth-child(2){animation-delay:.1s}
+.stat-card:nth-child(3){animation-delay:.15s}
+.stat-card:nth-child(4){animation-delay:.2s}
+.panel{animation:fadeUp .4s ease both;animation-delay:.2s}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg1)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:5px}
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+<!-- NAV -->
+<nav>
+  <a class="logo" href="/">
+    <div class="logo-icon"><i class="fas fa-shield-alt"></i></div>
+    <div>
+      <span class="logo-text">Home Guardian</span>
+      <span class="logo-sub">Security System</span>
+    </div>
+  </a>
+  <div class="nav-links">
+    <a href="/" class="nav-link"><i class="fas fa-th-large"></i> Dashboard</a>
+    <a href="/historique/" class="nav-link active"><i class="fas fa-chart-line"></i> Historique</a>
+  </div>
+  <a href="/logout/" class="nav-logout"><i class="fas fa-power-off"></i> Déconnexion</a>
+</nav>
+
+<main>
+
+<!-- PAGE HEADER -->
+<div class="page-header">
+  <div>
+    <h1><i class="fas fa-history"></i>Historique des événements</h1>
+    <p>Consultez l'intégralité des alertes et événements enregistrés par le système</p>
+  </div>
+  <div class="header-right">
+    <div class="count-pill"><i class="fas fa-database"></i> <span id="total-events">0 événements</span></div>
+    <button class="export-btn" onclick="exportCSV()"><i class="fas fa-download"></i> Export CSV</button>
+  </div>
+</div>
+
+<!-- STATS -->
+<div class="section-label">Statistiques globales</div>
+<div class="stats-grid">
+  <div class="stat-card c-total">
+    <div class="stat-label">Total alertes</div>
+    <div class="stat-num c-total" id="stat-total">0</div>
+    <div class="stat-sub">Toutes périodes</div>
+  </div>
+  <div class="stat-card c-active">
+    <div class="stat-label">Alertes actives</div>
+    <div class="stat-num c-active" id="stat-active">0</div>
+    <div class="stat-sub">En cours</div>
+  </div>
+  
+  <div class="stat-card c-critical">
+    <div class="stat-label">Critiques</div>
+    <div class="stat-num c-critical" id="stat-critical">0</div>
+    <div class="stat-sub">Niveau critique</div>
+  </div>
+</div>
+
+<!-- CONTENT GRID -->
+<div class="content-grid">
+
+  <!-- LEFT: filters + table -->
+  <div>
+
+    <!-- FILTERS -->
+    <div class="panel" style="padding:1.25rem 1.5rem">
+      <div class="filters-row">
+        <div class="filter-group">
+          <div class="filter-label">Type d'alerte</div>
+          <select class="filter-select" id="filter-type">
+            <option value="ALL">Tous les types</option>
+            <option value="FIRE">Incendie</option>
+            <option value="GAS">Fuite de gaz</option>
+            <option value="CO">Monoxyde CO</option>
+            <option value="FLOOD">Inondation</option>
+            <option value="INTRUSION">Intrusion</option>
+            <option value="TEMP_HIGH">Température élevée</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <div class="filter-label">Sévérité</div>
+          <select class="filter-select" id="filter-severity">
+            <option value="ALL">Toutes</option>
+            <option value="CRITICAL">Critique</option>
+            <option value="HIGH">Élevée</option>
+            <option value="MEDIUM">Moyenne</option>
+            <option value="LOW">Basse</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <div class="filter-label">Statut</div>
+          <select class="filter-select" id="filter-status">
+            <option value="ALL">Tous</option>
+            <option value="active">Actifs</option>
+            <option value="resolved">Résolus</option>
+          </select>
+        </div>
+        <button class="btn-filter" onclick="applyFilters()"><i class="fas fa-filter"></i> Filtrer</button>
+      </div>
+    </div>
+
+    <!-- TABLE -->
+    <div class="panel" style="padding:1.5rem">
+      <div class="panel-title"><i class="fas fa-table"></i> Journal des alertes</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th><i class="fas fa-clock"></i>Date & Heure</th>
+              <th><i class="fas fa-tag"></i>Type</th>
+              <th><i class="fas fa-exclamation-triangle"></i>Sévérité</th>
+              <th><i class="fas fa-align-left"></i>Valeur / Description</th>
+              <th><i class="fas fa-circle-check"></i>Statut</th>
+            </tr>
+          </thead>
+          <tbody id="table-body">
+            <tr><td colspan="5"><div class="empty"><i class="fas fa-inbox"></i><p>Chargement des données…</p></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="pagination" id="pagination"></div>
+    </div>
+
+  </div>
+
+  <!-- RIGHT: chart + feed -->
+  <div>
+
+    <!-- CHART -->
+    <div class="panel">
+      <div class="panel-title"><i class="fas fa-chart-donut"></i> Distribution</div>
+      <div class="chart-wrap">
+        <canvas id="chart"></canvas>
+      </div>
+    </div>
+
+    <!-- RECENT FEED -->
+    <div class="panel">
+      <div class="panel-title"><i class="fas fa-bolt"></i> Dernières alertes</div>
+      <div class="feed" id="feed">
+        <div class="empty"><i class="fas fa-rss"></i><p>Aucune donnée</p></div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+</main>
+
+<footer>
+  <div class="footer-left"><i class="fas fa-microchip" style="margin-right:6px;color:var(--accent)"></i>Home Guardian System — AWS IoT Core · © 2026</div>
+  <div class="footer-right" id="last-update">Dernière MAJ: --:--:--</div>
+</footer>
+
+</div>
+
+<script>
+let allAlerts = [];
+let currentPage = 1;
+const PER_PAGE = 10;
+let chart = null;
+
+const TYPE_MAP = {
+  FIRE:      {label:'Incendie',    cls:'b-fire',      icon:'fa-fire'},
+  GAS:       {label:'Gaz LPG',     cls:'b-gas',       icon:'fa-burn'},
+  CO:        {label:'Monoxyde CO', cls:'b-co',        icon:'fa-skull-crossbones'},
+  FLOOD:     {label:'Inondation',  cls:'b-flood',     icon:'fa-water'},
+  INTRUSION: {label:'Intrusion',   cls:'b-intrusion', icon:'fa-door-open'},
+  TEMP_HIGH: {label:'Température', cls:'b-temp',      icon:'fa-thermometer-full'},
+};
+
+const SEV_MAP = {
+  CRITICAL: {cls:'sev-critical', label:'Critique'},
+  HIGH:     {cls:'sev-high',     label:'Élevée'},
+  MEDIUM:   {cls:'sev-medium',   label:'Moyenne'},
+  LOW:      {cls:'sev-low',      label:'Basse'},
+};
+
+async function fetchAlerts() {
+  try {
+    const r = await fetch('/api/alerts/history/');
+    const d = await r.json();
+    allAlerts = d.alerts || [];
+    updateStats();
+    renderChart();
+    renderFeed();
+    applyFilters();
+    document.getElementById('last-update').textContent = 'Dernière MAJ: ' + new Date().toLocaleTimeString('fr-FR', {
+      timeZone: 'Africa/Tunis',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false
+    });
+  } catch(e) {
+    console.error(e);
+  }
+}
+
+function updateStats() {
+  const total    = allAlerts.length;
+  const active   = allAlerts.filter(a => !a.is_resolved).length;
+  const resolved = allAlerts.filter(a =>  a.is_resolved).length;
+  const critical = allAlerts.filter(a => a.severity === 'CRITICAL').length;
+  document.getElementById('total-events').textContent  = total + ' événements';
+  document.getElementById('stat-total').textContent    = total;
+  document.getElementById('stat-active').textContent   = active;
+  document.getElementById('stat-critical').textContent = critical;
+}
+
+function renderChart() {
+  const types  = ['FIRE','GAS','CO','FLOOD','INTRUSION','TEMP_HIGH'];
+  const labels = ['Incendie','Gaz','CO','Inondation','Intrusion','Température'];
+  const counts = types.map(t => allAlerts.filter(a => a.type === t).length);
+  const colors = ['#ff4f6e','#ffb347','#8891b8','#1eb4ff','#a855f7','#ff6432'];
+
+  const ctx = document.getElementById('chart').getContext('2d');
+  if (chart) chart.destroy();
+  chart = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels,
+      datasets: [{
+        data: counts,
+        backgroundColor: colors,
+        borderWidth: 0,
+        hoverOffset: 6,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '68%',
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: {
+            color: '#8891b8',
+            font: { size: 11, family: 'Space Grotesk' },
+            padding: 12,
+            boxWidth: 10,
+            usePointStyle: true,
+            pointStyle: 'circle',
+          }
+        },
+        tooltip: {
+          backgroundColor: '#101528',
+          borderColor: 'rgba(99,118,255,0.22)',
+          borderWidth: 1,
+          titleColor: '#e8ecff',
+          bodyColor: '#8891b8',
+          padding: 10,
+        }
+      }
+    }
+  });
+}
+
+function renderFeed() {
+  const feed = document.getElementById('feed');
+  const recent = [...allAlerts].slice(0, 6);
+  if (!recent.length) {
+    feed.innerHTML = '<div class="empty"><i class="fas fa-rss"></i><p>Aucune donnée</p></div>';
+    return;
+  }
+  feed.innerHTML = recent.map(a => {
+    const t = TYPE_MAP[a.type] || {label: a.type, icon:'fa-exclamation'};
+    const resolved = a.is_resolved;
+    const dotCls = resolved ? 's' : (a.severity === 'CRITICAL' ? 'd' : (a.severity === 'HIGH' ? 'w' : 'n'));
+    return `<div class="feed-item">
+      <div class="feed-dot ${dotCls}"></div>
+      <div>
+        <div class="feed-text"><strong>${t.label}</strong> — ${a.value || ''}</div>
+        <div class="feed-time">${a.created_at || '--'}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function applyFilters() {
+  const type   = document.getElementById('filter-type').value;
+  const sev    = document.getElementById('filter-severity').value;
+  const status = document.getElementById('filter-status').value;
+
+  let filtered = [...allAlerts];
+  if (type !== 'ALL')   filtered = filtered.filter(a => a.type === type);
+  if (sev  !== 'ALL')   filtered = filtered.filter(a => a.severity === sev);
+  if (status === 'active')   filtered = filtered.filter(a => !a.is_resolved);
+  if (status === 'resolved') filtered = filtered.filter(a =>  a.is_resolved);
+
+  currentPage = 1;
+  renderTable(filtered);
+  renderPagination(filtered);
+}
+function renderTable(alerts) {
+  const tbody = document.getElementById('table-body');
+  const start = (currentPage - 1) * PER_PAGE;
+  const page  = alerts.slice(start, start + PER_PAGE);
+
+  if (!page.length) {
+    tbody.innerHTML = `<tr><td colspan="5"><div class="empty"><i class="fas fa-inbox"></i><p>Aucune alerte trouvée</p></div></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = page.map(a => {
+    const t   = TYPE_MAP[a.type] || {label: a.type || '?', cls:'b-other', icon:'fa-exclamation-circle'};
+    const s   = SEV_MAP[a.severity] || {cls:'sev-low', label: a.severity || '?'};
+    const res = a.is_resolved;
+    return `<tr>
+      <td class="mono">${a.created_at || '--'}</td>
+      <td><span class="badge ${t.cls}"><i class="fas ${t.icon}"></i>${t.label}</span></td>
+      <td><span class="badge ${s.cls}">${s.label}</span></td>
+      <td class="val">${a.value || '--'}</td>
+      <td><span class="badge ${res ? 'st-resolved':'st-active'}">
+        <i class="fas ${res ? 'fa-check-circle':'fa-exclamation-circle'}"></i>
+        ${res ? 'Résolu':'Actif'}
+      </span></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderPagination(alerts) {
+  const total = Math.ceil(alerts.length / PER_PAGE);
+  const pag = document.getElementById('pagination');
+  if (total <= 1) { pag.innerHTML = ''; return; }
+  let h = '';
+  if (currentPage > 1) h += `<button class="page-btn" onclick="goTo(${currentPage-1})"><i class="fas fa-chevron-left"></i></button>`;
+  for (let i = 1; i <= total; i++) {
+    h += `<button class="page-btn ${i===currentPage?'active':''}" onclick="goTo(${i})">${i}</button>`;
+  }
+  if (currentPage < total) h += `<button class="page-btn" onclick="goTo(${currentPage+1})"><i class="fas fa-chevron-right"></i></button>`;
+  pag.innerHTML = h;
+}
+
+function goTo(p) {
+  currentPage = p;
+  applyFilters();
+  document.querySelector('.panel:nth-child(2)').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function exportCSV() {
+  const headers = ['Date','Type','Sévérité','Valeur','Statut'];
+  const rows = allAlerts.map(a => [
+    a.created_at || '',
+    a.type || '',
+    a.severity || '',
+    (a.value || '').replace(/,/g,';'),
+    a.is_resolved ? 'Résolu' : 'Actif'
+  ]);
+  const csv = [headers, ...rows].map(r => r.join(',')).join('\n');
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'hgs_alertes_' + new Date().toISOString().split('T')[0] + '.csv';
+  a.click(); URL.revokeObjectURL(url);
+}
+
+fetchAlerts();
+setInterval(fetchAlerts, 10000);
+</script>
+</body>
+</html>
